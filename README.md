@@ -71,6 +71,11 @@ Write the merge up in `CHANGELOG-fork.md` (one section per upstream version pick
 
 **Versioning.** `<fork semver>+upstream.<upstream version>`, e.g. `1.0.4+upstream.0.12.1`. The fork's own ordering is unchanged, the upstream base is readable in the version string, and a merge that only picks up upstream still bumps the fork patch.
 
+**Possible improvements (fork-side deltas, not bugs).** Two places where upstream's view of the summary has not caught up with the fork's `[Checkpoint]` section. Neither changes compaction, recall or the emitted summary today:
+
+- **`/pi-vcc`'s report does not see the checkpoint.** `src/core/report.ts` still lists only `Files And Changes`, `Commits` and `User Messages` in `SECTION_HEADERS`, so `sectionCount` counts one section less than the summary has, and the "request" recall probe uses `userMessages[0]`. The report is diagnostic only; adding `"Checkpoint"` (and probing the pinned note instead) would make it describe the summary it actually wrote.
+- **`/tree` branch summaries inherit an older `[Checkpoint]`.** When the abandoned branch contains a pi-vcc compaction, `src/hooks/before-tree.ts` passes that summary as `previousSummary`, and `mergeHeaderSection` keeps `[Checkpoint]` as is (with the `Earlier snapshot; later messages take precedence.` line, because it travels inside the section body). That is a deliberate choice so far: the note still describes that branch. Revisit if a branch summary should drop it, or keep only a note newer than the compaction.
+
 ---
 
 # pi-vcc (upstream)
