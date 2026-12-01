@@ -9,6 +9,16 @@ fork's own ordering is preserved and the upstream base is readable in the versio
 
 ## [Unreleased]
 
+## [1.0.5+upstream.0.12.1]
+
+### Added
+
+- **Compaction status bar** — once the session has been compacted at least once, a footer
+  status shows `🔄 N` (rotating-circle-arrow, the theme's warning/attention color) with the
+  session-wide compaction count. The count is read from the session branch, so it is correct
+  for resumed sessions (`pi -c`) and covers compactions done by pi-vcc and pi core alike.
+  Footer key `y-vcc` sorts just before pi-proxy-mini's `z-proxy` block.
+
 ## [1.0.4+upstream.0.12.1]
 
 Upstream `0.12.1` merged (12 commits, `0.11.2` → `0.12.1`); see `CHANGELOG.md` for upstream's

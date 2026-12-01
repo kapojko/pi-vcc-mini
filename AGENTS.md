@@ -36,6 +36,7 @@ Without the matching `pi-codemode`, older Pi releases pick up a newer one they c
 - `src/hooks/before-compact.ts`: the compaction hook: which messages are live, where to cut, smart keep-tail (testable helpers `collectLiveMessages`, cancel reasons).
 - `src/hooks/before-tree.ts` (upstream): VCC summary for `/tree` branches (`summarizeBranches`).
 - `src/hooks/checkpoint.ts` (fork): the pre-compaction checkpoint request, its `turn_end` injection, manual-compact intercept and the `[Checkpoint]` pinning.
+- `src/hooks/status.ts` (fork): the `🔄 N` compaction footer status (key `y-vcc`, sorts before pi-proxy-mini's `z-proxy`); the count comes from `compaction` entries in the session branch, so it survives `pi -c` restarts.
 - `src/core/`: summary pipeline (`normalize` → `filter-noise` → `build-sections` → `brief`/`rank` → `format`, driven by `summarize.ts`), summarizer input conversion (`summary-messages.ts`), recall (`recall-request.ts` parses the call, `recall-run.ts` runs it, `search-entries.ts` ranks, `grep-recall.ts` is the fork's grep profile), settings.
 - `src/extract/`: one module per summary section (user messages, files, commits, tracked commands).
 - `src/commands/`, `src/tools/recall.ts`: `/pi-vcc`, `/pi-vcc-recall` and the `vcc_recall` tool.

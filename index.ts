@@ -5,8 +5,10 @@ import { registerBeforeTreeHook } from "./src/hooks/before-tree";
 import { registerPiVccCommand } from "./src/commands/pi-vcc";
 import { registerVccRecallCommand } from "./src/commands/vcc-recall";
 import { registerRecallTool } from "./src/tools/recall";
+import { registerStatusBar } from "./src/hooks/status";
 
 export default (pi: ExtensionAPI) => {
+  registerStatusBar(pi);
   registerCheckpointSystem(pi);
   registerBeforeCompactHook(pi);
   registerBeforeTreeHook(pi);
