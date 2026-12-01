@@ -38,6 +38,27 @@ All notable changes are documented in this file. Entries after `0.11.2` are pi-v
 - Minimum Pi host is 1.5.0 (was 0.74.0): the checkpoint uses `turn_end` boundary entries, `before_agent_start` `messageType`, and `ctx.compact()`.
 - bun.lock / CI pin Pi 1.5.2.
 
+## [0.12.1]
+
+### Fixes
+
+- **User messages in the transcript have their `(#N)` ref** — the noise filter rebuilt each user block with only its text, so the ref was lost and `[user]` lines never had one, while assistant lines and tool calls did. The agent can now go straight to what the user wrote with `vcc_recall`. (#69)
+- **The 50 KB cap on a `vcc_recall` result counts bytes** — it counted string length, so text in Chinese, Japanese or Korean (3 bytes a character) came back at up to 150 KB. It now counts UTF-8 bytes, as Pi's read tool does, and never cuts a character in half. The warning on a clipped result gives bytes. A `#N:path:full` file read had a separate 50 KB check that reported wrong sizes; that check is gone and the same cap applies. (#68)
+
+## [0.12.0]
+
+### Features
+
+- **VCC branch summaries** — the plain **Summarize** choice in `/tree` now uses the VCC algorithm, with no model call. An existing config gets `"summarizeBranches": true` added when pi-vcc starts; set it to `false` to keep Pi's model summary. (#36)
+
+### Changes
+
+- **`[Early Session Requests]` removed** — the first user messages were kept for the whole session, so later in a long session they described work that was long done (or were a warm-up line like "explore this repo"). The first messages are now ordinary `[User Messages]` items: they show while the session is young and roll out after 15 newer messages. `vcc_recall` still finds them. An older summary's `[Session Goal]` or `[Early Session Requests]` is dropped on merge. (#67)
+
+### Fixes
+
+- **A branch summary is no longer read as a user message** — after `/tree` with a summary, the next compaction listed the branch summary among the user's messages. It now stays in the transcript as context only. (#67)
+
 ## [0.11.2]
 
 ### Fixes

@@ -86,15 +86,13 @@ pi-vcc runs automatically when your context window fills up, or on demand:
 
 With the default `keep:1`, a small tail is grown automatically (see `smartKeepTail`). To leave `/compact` and automatic compactions to Pi core, set `overrideDefaultCompaction: false`.
 
+When you switch branches in `/tree` and select **Summarize**, pi-vcc writes the branch summary without a model call. Pi still requires a selected model to start summarization, and **Summarize with custom prompt** uses that model. Set `summarizeBranches: false` to leave branch summaries to Pi.
+
 On a short session `/pi-vcc` can answer "Nothing to compact yet" whatever `keep:N` says: Pi stops before any extension runs while the whole session still fits in the recent part it always keeps (`compaction.keepRecentTokens` in Pi's settings).
 
 ### Compacted message structure
 
 ```
-[Early Session Requests]
-- Fix the auth bug, users can't log in after password reset
-- It happens only after a password reset, not after a normal logout
-
 [Files And Changes]
 - Modified: src/auth/session.ts
 - Created: tests/auth-refresh.test.ts
@@ -106,6 +104,7 @@ On a short session `/pi-vcc` can answer "Nothing to compact yet" whatever `keep:
 - docker: docker compose restart api 2>&1
 
 [User Messages]
+- Fix the auth bug, users can't log in after password reset
 - Always run tests before committing
 - Also update the session token refresh logic
 
@@ -132,14 +131,13 @@ A section only appears when it has something to say; a session with no git commi
 
 | Section | Contents |
 |---|---|
-| `[Early Session Requests]` | The session's first 3 user messages, as written. Set once; they can be stale later in a long session |
 | `[Files And Changes]` | Files modified, created or read (capped, paths trimmed to a common root) |
 | `[Commits]` | Last 8 commits made in the session (hash + subject) |
 | `[Tracked Commands]` | Recent runs of only the commands listed in `trackCommands` (off by default) |
-| `[User Messages]` | The 15 newest later user messages, as written (one line each, up to 300 characters) |
+| `[User Messages]` | The 15 newest user messages, as written (one line each, up to 300 characters) |
 | Brief transcript | The conversation in order, about 120 recent lines, each tool call shortened to one line with a `(#N)` ref |
 
-On the next compaction, the sections are merged with the previous summary and re-capped, and the transcript rolls forward. `[Early Session Requests]` stays as the first summary set it. None of the sections depend on wording, so they work the same in every language.
+On the next compaction, the sections are merged with the previous summary and re-capped, and the transcript rolls forward. None of the sections depend on wording, so they work the same in every language.
 
 ## Recall
 
@@ -184,6 +182,7 @@ Config lives at `pi-vcc-config.json` in Pi's agent directory (`~/.pi/agent`, or 
 ```json
 {
   "overrideDefaultCompaction": true,
+  "summarizeBranches": true,
   "smartKeepTail": true,
   "continueAfterThresholdCompact": true,
   "debug": false,
@@ -194,6 +193,7 @@ Config lives at `pi-vcc-config.json` in Pi's agent directory (`~/.pi/agent`, or 
 ```
 
 - **`overrideDefaultCompaction`** *(default `true`)*: pi-vcc handles `/pi-vcc`, `/compact` and automatic compactions. With `false` it only handles `/pi-vcc`. Existing config files keep their value.
+- **`summarizeBranches`** *(default `true`)*: pi-vcc writes the summary for the plain **Summarize** choice in `/tree`. With `false` Pi's model writes it.
 - **`smartKeepTail`** *(default `true`)*: if the `keep:1` tail is under 5k tokens, keep as many turns as fit in 25k. This is pi-vcc's own limit; Pi's `compaction.keepRecentTokens` does not change it. An explicit `keep:N` is always respected.
 - **`continueAfterThresholdCompact`** *(default `true`)*: after an automatic compaction, tell the agent to carry on instead of stopping. Only used on pi < 0.84.4; newer pi resumes on its own. `false` turns it off everywhere.
 - **`debug`** *(default `false`)*: write details of each compaction (message counts, cut, sections, token calibration) to `/tmp/pi-vcc-debug.json`.
