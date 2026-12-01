@@ -1,11 +1,11 @@
 # pi-vcc-mini
 
-> Fork of [sting8k/pi-vcc](https://github.com/sting8k/pi-vcc) (MIT) tuned for **small local models with slow prefill and short context** — the setup where a 99.5% prompt-cache hit rate is the whole point. Two additions on top of upstream 0.11.2:
+> Fork of [sting8k/pi-vcc](https://github.com/sting8k/pi-vcc) (MIT) tuned for **small local models with slow prefill and short context** — the setup where a 99.5% prompt-cache hit rate is the whole point. Two additions on top of upstream 0.12.1:
 >
 > - **Pre-compaction checkpoint (A):** when context reaches ~80%, the model is asked (once per window) to write a short status note — Goal / Done / Next / Notes. The note rides the cached prefix (near-zero prefill cost) and is **pinned as a leading `[Checkpoint]` section** when it was written before the kept tail; a note still inside the kept tail stays there and is not repeated in the summary. A pinned section is marked as an earlier snapshot (later messages take precedence) and is carried into later summaries until a newer note replaces it, so the model's own line of thought survives the algorithmic brief. Manual `/compact` and `/pi-vcc` ask for the note and stop, then compact.
 > - **grep-style `vcc_recall` (B):** the model-facing tool is a lean grep — `query` + optional `before`/`after` context entries, `'#N'` for full entries — at **773 chars of declaration vs 2395 upstream (−68%)**. Line-granular output, chronological order, lenient repair of grep flags (`-C 3`) typed into the query. The full multi-mode surface stays available to you via `/pi-vcc-recall` and `recallProfile: "full"`.
 >
-> Everything else is upstream pi-vcc: algorithmic compaction (no LLM call, ~1 ms), smart keep-tail, session-global `#N` refs. Config lives in `~/.pi/agent/pi-vcc-mini.json` (separate from upstream's `pi-vcc-config.json`, so both can coexist). Requires Pi >= 1.5.0.
+> Everything else is upstream pi-vcc: algorithmic compaction (no LLM call, ~1 ms), smart keep-tail, session-global `#N` refs, VCC branch summaries in `/tree`. Config lives in `~/.pi/agent/pi-vcc-mini.json` (separate from upstream's `pi-vcc-config.json`, so both can coexist). Requires Pi >= 1.5.0. See [Fork layout and merging](#fork-layout-and-merging) for which upstream files the fork patches and how to merge a new upstream release.
 
 ## Install
 
@@ -26,7 +26,50 @@ The config is **never created or written by the extension** — unset keys alway
 
 **When `[Checkpoint]` appears.** The note is pinned only when it falls before the cut, so the kept tail starts after it. A note still inside the kept tail is not repeated in the summary: the summary sits ahead of the tail, and pinning such a note would show it before messages that are already newer, while the summary cannot represent the interleaving. Unpinned notes stay in the context as ordinary messages; after the next compaction their text survives only through the brief transcript, truncated. Once a note is pinned, later summaries carry the latest pinned one — replaced when a newer note is pinned, otherwise kept as an earlier snapshot.
 
-See [VERIFICATION.md](./VERIFICATION.md) for the test plan and live-model scenarios.
+See [VERIFICATION.md](./VERIFICATION.md) for the test plan and live-model scenarios. Fork history is in [CHANGELOG-fork.md](./CHANGELOG-fork.md); `CHANGELOG.md` is upstream's file, kept byte-identical so merges never conflict in it.
+
+## Fork layout and merging
+
+Everything below the `---` is upstream's README. This section says exactly where the fork touches it, so a merge is a 10-minute job rather than a guessing game.
+
+**Fork-owned files** — upstream has no counterpart, so they never conflict:
+`src/hooks/checkpoint.ts`, `src/core/grep-recall.ts`, `tests/checkpoint.test.ts`, `tests/grep-recall.test.ts`, `scripts/verify-live-*.ts`, `VERIFICATION.md`, `TODO_checkpoint_continue.md`, `CHANGELOG-fork.md`, this section of `README.md`.
+
+**Upstream files the fork patches** — the only places a merge can conflict:
+
+| File | Fork change |
+|---|---|
+| `index.ts` | registers `src/hooks/checkpoint.ts` first (before the compaction and `/tree` hooks) |
+| `src/core/settings.ts` | `checkpoint*` and `recallProfile` keys; config file `pi-vcc-mini.json`; `scaffoldSettings()` removed (unset keys follow defaults) |
+| `src/core/summarize.ts`, `src/core/format.ts`, `src/sections.ts` | the leading `[Checkpoint]` section: free text, replaced not merged, `HEADER_NAMES` entry |
+| `src/hooks/before-compact.ts` | manual-compaction checkpoint intercept; pins the note when it fell before the cut; hides the checkpoint request marker from the summarizer |
+| `src/core/recall-request.ts`, `src/tools/recall.ts` | `recallProfile` split: lean grep declaration with `before`/`after`; the full surface stays behind `parseToolRequest(params, "full")` |
+| `src/core/recall-run.ts` | the `grep` action branch; output cap, paging and drill-down stay upstream's |
+| `package.json` | fork name / version / description / peer range |
+| `README.md`, `AGENTS.md` | the fork block and the fork rules |
+
+Everything else — the summary pipeline, the full recall surface, `before-tree.ts`, branch summaries, section caps — is upstream code used as is.
+
+**Merge profile (last verified: upstream `0.12.1`).** `git fetch upstream && git merge upstream/master` conflicted in four files, five hunks, all mechanical:
+
+| File | Resolution |
+|---|---|
+| `index.ts` | keep both: `registerCheckpointSystem(pi)` and upstream's `registerBeforeTreeHook(pi)` |
+| `package.json` | keep the fork name/version/description |
+| `src/core/format.ts` | keep the `[Checkpoint]` line; take upstream's removal of `[Early Session Requests]` |
+| `src/core/summarize.ts` | `HEADER_NAMES = ["Checkpoint", "Files And Changes", "Commits", "Tracked Commands", "User Messages"]`; take upstream's `buildSections` call (no `hasEarlyRequests`); keep `if (input.checkpoint) …` |
+
+Then verify, in order:
+
+```sh
+bun run typecheck                     # tsc over index.ts and everything it imports
+bun test                              # 536 tests; on Windows 8 debug-path tests fail before and after a merge
+git diff upstream/master -- CHANGELOG.md   # must be empty: never hand-edit upstream's changelog
+```
+
+Write the merge up in `CHANGELOG-fork.md` (one section per upstream version picked up) and bump the version to `<fork>+upstream.<upstream>`.
+
+**Versioning.** `<fork semver>+upstream.<upstream version>`, e.g. `1.0.4+upstream.0.12.1`. The fork's own ordering is unchanged, the upstream base is readable in the version string, and a merge that only picks up upstream still bumps the fork patch.
 
 ---
 

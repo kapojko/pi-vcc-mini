@@ -1,13 +1,14 @@
 {
   "name": "pi-vcc-mini",
-  "version": "1.0.3",
+  "version": "1.0.4+upstream.0.12.1",
   "description": "pi-vcc fork for local models: algorithmic compaction plus model-written pre-compaction checkpoints and a grep-style vcc_recall",
   "license": "MIT",
   "main": "index.ts",
   "files": [
     "index.ts",
     "src/",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "CHANGELOG-fork.md"
   ],
   "keywords": [
     "pi-package",
